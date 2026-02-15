@@ -1,0 +1,1100 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TradeBox App</title>
+  <link rel="stylesheet" href="{% static 'core/ui/app.css' %}?v=20260214d">
+</head>
+<body class="tb-app-body">
+  <div class="tb-shell">
+    <aside class="tb-sidebar fade-in">
+      <div class="tb-brand">
+        <p class="tb-kicker">TRADEBOX</p>
+        <h1>Workflow UI</h1>
+      </div>
+      <nav>
+        <button class="tb-nav is-active" data-screen="dashboard">Dashboard</button>
+        <button class="tb-nav" data-screen="configuration">Configuration</button>
+        <button class="tb-nav" data-screen="customers">Customers</button>
+        <button class="tb-nav" data-screen="work-requests">Work Requests</button>
+        <button class="tb-nav" data-screen="quotes">Quotes</button>
+        <button class="tb-nav" data-screen="jobs">Jobs + Job Cards</button>
+        <button class="tb-nav" data-screen="invoices">Invoices</button>
+        <button class="tb-nav" data-screen="suppliers">Suppliers</button>
+        <button class="tb-nav" data-screen="purchase-orders">Purchase Orders</button>
+        <button class="tb-nav" data-screen="receiving">Goods Receiving</button>
+        <button class="tb-nav" data-screen="stock">Stock</button>
+        <button class="tb-nav" data-screen="finance">Finance</button>
+        <button class="tb-nav" data-screen="roadmap">Roadmap</button>
+        <button class="tb-nav" data-screen="support">Support</button>
+        <button class="tb-nav" data-screen="ops">Ops Query</button>
+        <button class="tb-nav" data-screen="platform-admin" id="platformAdminNav" hidden>Platform Admin</button>
+      </nav>
+      <div class="tb-sidebar-foot">
+        <small id="companyBadge">Loading company...</small>
+        <div class="tb-inline-actions">
+          <select id="companySwitchSelect"></select>
+        </div>
+      </div>
+    </aside>
+
+    <main class="tb-main fade-in-delayed">
+      <header class="tb-topbar">
+        <div>
+          <h2 id="screenTitle">Dashboard</h2>
+          <p id="screenSubtitle">Follow the guided flow to test end-to-end.</p>
+        </div>
+        <div class="tb-user-actions">
+          <span class="tb-user">{{ user.email }}</span>
+          <button id="helpBtn" class="tb-btn">Help</button>
+          <button id="logoutBtn" class="tb-btn">Logout</button>
+        </div>
+      </header>
+
+      <section id="tbFlash" class="tb-flash" hidden></section>
+
+      <section class="tb-screen" data-screen="dashboard">
+        <div class="tb-cards" id="dashboardCards"></div>
+        <article class="tb-panel">
+          <h3>Financial Snapshot</h3>
+          <div class="tb-cards" id="dashboardFinanceCards"></div>
+        </article>
+        <article class="tb-panel">
+          <h3>Guided Test Flow</h3>
+          <ol class="tb-flow">
+            <li>Create customer and work request.</li>
+            <li>Generate quote from request and add stock/service lines.</li>
+            <li>Send and accept quote (auto job + team job card when needed).</li>
+            <li>Add service/material job card lines, send to team, check-in, and complete.</li>
+            <li>Create/issue invoice and record payment.</li>
+            <li>Run procurement: supplier, PO, receipt, supplier invoice.</li>
+            <li>Use Ops Query for full entity-level visibility.</li>
+          </ol>
+          <div class="tb-flow-actions">
+            <button class="tb-btn tb-btn-primary" data-go="customers">Start with Customers</button>
+            <button class="tb-btn" data-go="work-requests">Go to Work Requests</button>
+            <button class="tb-btn" data-go="quotes">Go to Quotes</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="configuration" hidden>
+        <article class="tb-panel">
+          <h3>Company Settings</h3>
+          <form id="companySettingsForm" class="tb-form-grid two-col">
+            <label>Default Currency<select name="default_currency" id="cfgCurrency"></select></label>
+            <label>PO Prefix<input name="po_number_prefix"></label>
+            <label>PO Next Number<input type="number" name="po_number_next" min="1"></label>
+            <label>Quote Prefix<input name="quote_number_prefix"></label>
+            <label>Quote Next Number<input type="number" name="quote_number_next" min="1"></label>
+            <label>Invoice Prefix<input name="invoice_number_prefix"></label>
+            <label>Invoice Next Number<input type="number" name="invoice_number_next" min="1"></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save Company Settings</button>
+          </form>
+        </article>
+        <article class="tb-panel">
+          <h3>Feature Toggles</h3>
+          <form id="featureSettingsForm" class="tb-form-grid two-col">
+            <label><input type="checkbox" name="enable_customer_requests"> Enable Customer Requests</label>
+            <label><input type="checkbox" name="enable_quote_to_job_workflow"> Enable Quote to Job Workflow</label>
+            <label><input type="checkbox" name="enable_project_phases"> Enable Project Phases</label>
+            <label><input type="checkbox" name="enable_procurement"> Enable Procurement</label>
+            <label><input type="checkbox" name="enable_stock"> Enable Stock</label>
+            <label><input type="checkbox" name="enable_supplier_management"> Enable Supplier Management</label>
+            <label><input type="checkbox" name="enable_banking"> Enable Banking</label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save Feature Settings</button>
+          </form>
+        </article>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>User Access Requests</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn" id="configAccessRefreshBtn">Refresh</button>
+            </div>
+          </div>
+          <p class="tb-subtle">Company owners/admins approve pending user access to their company.</p>
+          <table class="tb-table" id="configAccessRequestsTable"></table>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="customers" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Customer List</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="customerAddBtn">Add Customer</button>
+            </div>
+          </div>
+          <form class="tb-form-grid inline" data-list-filter="customers">
+            <label>Customer<select data-filter-field="customer"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="customersTable"></table>
+        </article>
+        <article class="tb-panel" id="customerEditorPanel" hidden>
+          <h3 id="customerEditorTitle">Add Customer</h3>
+          <form id="customerForm" class="tb-form-grid two-col">
+            <input type="hidden" id="customerEditId">
+            <label>Name<input name="name" required></label>
+            <label>Email<input name="email" type="email"></label>
+            <label>Phone<input name="phone"></label>
+            <label>City<input name="city"></label>
+            <label>Address<input name="address_line1"></label>
+            <label>Country<input name="country"></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary" id="customerSaveBtn">Save Customer</button>
+            <button type="button" class="tb-btn" id="customerClearBtn">Cancel</button>
+          </form>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="work-requests" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Work Request List</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="workRequestAddBtn">Add Work Request</button>
+            </div>
+          </div>
+          <form class="tb-form-grid inline" data-list-filter="work-requests">
+            <label>Customer<select data-filter-field="customer"></select></label>
+            <label>Status<select data-filter-field="status"></select></label>
+            <label>Job<select data-filter-field="job"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="workRequestsTable"></table>
+        </article>
+        <article class="tb-panel" id="workRequestEditorPanel" hidden>
+          <h3 id="workRequestEditorTitle">Create Work Request</h3>
+          <form id="workRequestForm" class="tb-form-grid two-col">
+            <input type="hidden" id="workRequestEditId">
+            <label>Customer<select name="customer" id="wrCustomer" required></select></label>
+            <label>Title<input name="title" required></label>
+            <label>Description<textarea name="description" required></textarea></label>
+            <label>Location<input name="location" required></label>
+            <label>Preferred Contact
+              <select name="preferred_contact">
+                <option value="email">Email</option>
+                <option value="phone">Phone</option>
+                <option value="sms">SMS</option>
+              </select>
+            </label>
+            <label>Preferred Start<input type="date" name="preferred_start_date"></label>
+            <button type="submit" class="tb-btn tb-btn-primary" id="workRequestSaveBtn">Create Request</button>
+            <button type="button" class="tb-btn" id="workRequestClearBtn">Cancel</button>
+          </form>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="quotes" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Quote List</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="quoteCreateToggleBtn">Create Quote</button>
+              <button type="button" class="tb-btn" id="quoteAddLineToggleBtn">Add Line</button>
+              <button type="button" class="tb-btn" id="quoteMaintainToggleBtn">Maintain Lines</button>
+              <button type="button" class="tb-btn" id="quotePreviewToggleBtn">Preview + Pricing</button>
+              <button type="button" class="tb-btn" id="quoteAcceptToggleBtn">Accept To Job</button>
+            </div>
+          </div>
+          <form class="tb-form-grid inline" data-list-filter="quotes">
+            <label>Customer<select data-filter-field="customer"></select></label>
+            <label>Status<select data-filter-field="status"></select></label>
+            <label>Job<select data-filter-field="job"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="quotesTable"></table>
+        </article>
+
+        <article class="tb-panel" id="quoteCreatePanel" hidden>
+          <h3 id="quoteCreateTitle">Create Quote</h3>
+          <form id="quoteForm" class="tb-form-grid two-col">
+            <input type="hidden" id="quoteEditId">
+            <label>Customer<select name="customer" id="quoteCustomer" required></select></label>
+            <label>Job (optional)<select name="job" id="quoteJob"></select></label>
+            <label>Work Request (optional)<select name="work_request" id="quoteWorkRequest"></select></label>
+            <label>Currency<select name="currency" id="quoteCurrency"></select></label>
+            <label>Tax Rate %<input type="number" step="0.01" name="tax_rate" value="0.00"></label>
+            <label>Markup Type
+              <select name="markup_type">
+                <option value="none">None</option>
+                <option value="percent">Percent</option>
+                <option value="value">Fixed Value</option>
+              </select>
+            </label>
+            <label>Markup Value<input type="number" step="0.01" name="markup_value" value="0.00"></label>
+            <label>Discount<input type="number" step="0.01" name="discount_amount" value="0.00"></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary" id="quoteSaveBtn">Create Quote</button>
+            <button type="button" class="tb-btn" id="quoteCreateCloseBtn">Close</button>
+          </form>
+        </article>
+
+        <article class="tb-panel" id="quoteAddLinePanel" hidden>
+          <h3>Add Quote Line (Stock vs Service)</h3>
+          <form id="quoteLineForm" class="tb-form-grid two-col">
+            <label>Quote<select name="quote_id" id="qlQuote" required></select></label>
+            <label>Line Type
+              <select name="line_type" id="qlType">
+                <option value="service">Service</option>
+                <option value="stock">Stock Item</option>
+              </select>
+            </label>
+            <label id="qlStockWrap" hidden>Stock Item<select name="stock_item" id="qlStock"></select></label>
+            <label>Target Existing Job (optional)<select name="intended_job" id="qlIntendedJob"></select></label>
+            <label>Description<input name="description" id="qlDescription" required></label>
+            <label>Quantity<input type="number" step="0.01" name="quantity" value="1.00"></label>
+            <label>Unit Price<input type="number" step="0.01" name="unit_price" value="0.00"></label>
+            <label>Unit<input name="unit" value="EA"></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Add Line</button>
+            <button type="button" class="tb-btn" id="quoteAddLineCloseBtn">Close</button>
+          </form>
+          <p class="tb-subtle">Stock lines are persisted as stock; service lines remain service.</p>
+        </article>
+
+        <article class="tb-panel" id="quoteMaintainPanel" hidden>
+          <h3>Maintain Quote Lines (CRUD)</h3>
+          <form id="quoteLineCrudSelectForm" class="tb-form-grid inline">
+            <label>Quote<select id="qlCrudQuote"></select></label>
+            <button type="submit" class="tb-btn">Load Lines</button>
+          </form>
+          <table class="tb-table" id="quoteLineCrudTable"></table>
+          <form id="quoteLineEditForm" class="tb-form-grid two-col">
+            <input type="hidden" id="qlEditLineId">
+            <label>Line Type
+              <select name="line_type" id="qlEditType">
+                <option value="service">Service</option>
+                <option value="stock">Stock Item</option>
+              </select>
+            </label>
+            <label id="qlEditStockWrap" hidden>Stock Item<select name="stock_item" id="qlEditStock"></select></label>
+            <label>Description<input name="description" id="qlEditDescription"></label>
+            <label>Quantity<input type="number" step="0.01" name="quantity"></label>
+            <label>Unit Price<input type="number" step="0.01" name="unit_price"></label>
+            <label>Unit<input name="unit"></label>
+            <label>Status<select name="status" id="qlEditStatus"></select></label>
+            <button type="submit" class="tb-btn">Update Line</button>
+            <button type="button" class="tb-btn" id="qlEditClearBtn">Clear</button>
+            <button type="button" class="tb-btn" id="quoteMaintainCloseBtn">Close</button>
+          </form>
+        </article>
+
+        <article class="tb-panel" id="quotePreviewPanel" hidden>
+          <h3>Quote Preview (Before Sending)</h3>
+          <form id="quotePreviewForm" class="tb-form-grid inline">
+            <label>Quote<select id="quotePreviewSelect"></select></label>
+            <button type="submit" class="tb-btn">Load Preview</button>
+          </form>
+          <form id="quoteMarkupForm" class="tb-form-grid inline">
+            <label>Markup Type
+              <select name="markup_type" id="quoteMarkupType">
+                <option value="none">None</option>
+                <option value="percent">Percent</option>
+                <option value="value">Fixed Value</option>
+              </select>
+            </label>
+            <label>Markup Value<input type="number" step="0.01" name="markup_value" id="quoteMarkupValue" value="0.00"></label>
+            <button type="submit" class="tb-btn">Apply Markup</button>
+            <button type="button" class="tb-btn" id="quotePreviewCloseBtn">Close</button>
+          </form>
+          <div id="quotePreviewSummary" class="tb-hint-box">Select a quote to view line details and totals.</div>
+          <table class="tb-table" id="quotePreviewLinesTable"></table>
+        </article>
+        <article class="tb-panel" id="quoteAcceptPanel" hidden>
+          <h3>Accept Pending Lines To Job</h3>
+          <form id="quoteAcceptForm" class="tb-form-grid two-col">
+            <label>Quote<select id="quoteAcceptSelect"></select></label>
+            <label>Use Existing Job<select id="quoteAcceptTargetJob"></select></label>
+            <label><input type="checkbox" id="quoteAcceptUseExisting"> Add to selected existing job</label>
+            <label><input type="checkbox" id="quoteAcceptCreateNew"> Force create new job</label>
+            <button type="submit" class="tb-btn tb-btn-primary">Accept Pending Lines</button>
+            <button type="button" class="tb-btn" id="quoteAcceptCloseBtn">Close</button>
+          </form>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="jobs" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Job List</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn" id="jobLinesToggleBtn">Job Lines</button>
+              <button type="button" class="tb-btn" id="jobCardToggleBtn">Job Card Lines</button>
+              <button type="button" class="tb-btn" id="jobTeamToggleBtn">Team + Completion</button>
+            </div>
+          </div>
+          <form class="tb-form-grid inline" data-list-filter="jobs">
+            <label>Customer<select data-filter-field="customer"></select></label>
+            <label>Status<select data-filter-field="status"></select></label>
+            <label>Job<select data-filter-field="job"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="jobsTable"></table>
+        </article>
+        <article class="tb-panel" id="jobEditorPanel" hidden>
+          <h3 id="jobEditorTitle">Edit Job</h3>
+          <form id="jobForm" class="tb-form-grid two-col">
+            <input type="hidden" id="jobEditId">
+            <label>Customer<select name="customer" id="jobCustomer"></select></label>
+            <label>Title<input name="title" required></label>
+            <label>Description<textarea name="description"></textarea></label>
+            <label>Status
+              <select name="status" id="jobStatus">
+                <option value="new">New</option>
+                <option value="booked">Booked</option>
+                <option value="in_progress">In progress</option>
+                <option value="done">Done</option>
+                <option value="invoiced">Invoiced</option>
+                <option value="paid">Paid</option>
+              </select>
+            </label>
+            <label>Scheduled Start<input type="datetime-local" name="scheduled_start"></label>
+            <label>Scheduled End<input type="datetime-local" name="scheduled_end"></label>
+            <button type="submit" class="tb-btn tb-btn-primary" id="jobSaveBtn">Update Job</button>
+            <button type="button" class="tb-btn" id="jobClearBtn">Close</button>
+          </form>
+        </article>
+        <article class="tb-panel" id="jobLinesPanel" hidden>
+          <h3>Job Lines (Maintained Work Scope)</h3>
+          <form id="jobLineSelectForm" class="tb-form-grid inline">
+            <label>Job<select id="jlJobSelect"></select></label>
+            <button type="submit" class="tb-btn">Load Job Lines</button>
+          </form>
+          <table class="tb-table" id="jobLinesTable"></table>
+          <form id="jobLineForm" class="tb-form-grid two-col">
+            <input type="hidden" id="jlEditLineId">
+            <label>Line Type
+              <select name="line_type" id="jlType">
+                <option value="service">Service</option>
+                <option value="stock">Stock Item</option>
+              </select>
+            </label>
+            <label id="jlStockWrap" hidden>Stock Item<select name="stock_item" id="jlStock"></select></label>
+            <label>Description<input name="description"></label>
+            <label>Quantity<input type="number" step="0.01" name="quantity" value="1.00"></label>
+            <label>Unit Price<input type="number" step="0.01" name="unit_price" value="0.00"></label>
+            <label>Unit<input name="unit" value="EA"></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button type="submit" class="tb-btn">Save Job Line</button>
+            <button type="button" class="tb-btn" id="jlClearBtn">Clear</button>
+            <button type="button" class="tb-btn" id="jobLinesCloseBtn">Close</button>
+          </form>
+        </article>
+
+        <article class="tb-panel" id="jobCardPanel" hidden>
+          <h3>Job Card Execution</h3>
+          <form id="jobCardLineForm" class="tb-form-grid two-col">
+            <label>Job<select id="jcJob" required></select></label>
+            <label>Line Type
+              <select name="line_type" id="jclType">
+                <option value="service">Service Task</option>
+                <option value="material">Material</option>
+              </select>
+            </label>
+            <label id="jclStockWrap" hidden>Stock Item<select name="stock_item" id="jclStock"></select></label>
+            <label>Description<input name="description" id="jclDescription" required></label>
+            <label>Quantity<input type="number" step="0.01" name="quantity" value="1.00"></label>
+            <label>Unit<input name="unit" value="EA"></label>
+            <label>Unit Cost<input type="number" step="0.01" name="unit_cost" value="0.00"></label>
+            <label>Markup %<input type="number" step="0.01" name="markup_percent" value="25.00"></label>
+            <label>Billable
+              <select name="billable">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Add Job Card Line</button>
+            <button type="button" class="tb-btn" id="jobCardCloseBtn">Close</button>
+          </form>
+          <p class="tb-subtle">Material lines accrue job costs. Billable lines can invoice at cost-plus markup.</p>
+          <table class="tb-table" id="jobCardLinesTable"></table>
+        </article>
+
+        <article class="tb-panel" id="jobTeamPanel" hidden>
+          <h3>Team Updates + Completion</h3>
+          <form id="jobCardForm" class="tb-form-grid two-col">
+            <input type="hidden" id="jobEntryEditId">
+            <label>Entry Type
+              <select name="entry_type">
+                <option value="progress">Progress</option>
+                <option value="issue">Issue</option>
+                <option value="note">Note</option>
+                <option value="additional_charge">Additional Charge</option>
+              </select>
+            </label>
+            <label>Message<textarea name="message"></textarea></label>
+            <label>Additional Description<input name="additional_description"></label>
+            <label>Additional Amount<input type="number" step="0.01" name="additional_amount" value="0.00"></label>
+            <button type="submit" class="tb-btn" id="jobEntrySaveBtn">Add Team Update</button>
+            <button type="button" class="tb-btn" id="jobEntryClearBtn">Clear</button>
+            <button type="button" class="tb-btn" id="jobTeamCloseBtn">Close</button>
+          </form>
+          <div id="jobTeamSummary" class="tb-hint-box">Select a job to view live team updates and current totals.</div>
+          <table class="tb-table" id="jobCardEntriesTable"></table>
+          <table class="tb-table" id="jobCompletionInvoiceLinesTable"></table>
+          <div class="tb-inline-actions">
+            <button id="jobSendCardBtn" class="tb-btn">Send Job Card</button>
+            <button id="jobCheckinBtn" class="tb-btn">Mobile Check-in</button>
+            <label>Completion Note<input id="jobCompletionNote" value="Completed via TradeBox UI test flow."></label>
+            <label>Default Markup %<input id="jobDefaultMarkup" type="number" step="0.01" value="25.00"></label>
+            <label>Invoice Discount<input id="jobInvoiceDiscount" type="number" step="0.01" value="0.00"></label>
+            <button id="jobCompleteBtn" class="tb-btn tb-btn-primary">Complete + Invoice</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="invoices" hidden>
+        <article class="tb-panel">
+          <h3>Invoices</h3>
+          <form class="tb-form-grid inline" data-list-filter="invoices">
+            <label>Customer<select data-filter-field="customer"></select></label>
+            <label>Status<select data-filter-field="status"></select></label>
+            <label>From<input type="date" data-filter-field="date_from"></label>
+            <label>To<input type="date" data-filter-field="date_to"></label>
+            <label>Job<select data-filter-field="job"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="invoicesTable"></table>
+        </article>
+        <article class="tb-panel" id="invoiceDetailPanel" hidden>
+          <h3 id="invoiceDetailTitle">Invoice Detail</h3>
+          <div id="invoiceDetailSummary" class="tb-hint-box">Select an invoice to view line-level details.</div>
+          <table class="tb-table" id="invoiceDetailLinesTable"></table>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="suppliers" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Supplier List</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="supplierAddBtn">Add Supplier</button>
+            </div>
+          </div>
+          <form class="tb-form-grid inline" data-list-filter="suppliers">
+            <label>Supplier<select data-filter-field="supplier"></select></label>
+            <label>Status<select data-filter-field="status"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="suppliersTable"></table>
+        </article>
+        <article class="tb-panel" id="supplierEditorPanel" hidden>
+          <h3 id="supplierEditorTitle">Add Supplier</h3>
+          <form id="supplierForm" class="tb-form-grid two-col">
+            <input type="hidden" id="supplierEditId">
+            <label>Name<input name="name" required></label>
+            <label>Contact Person<input name="contact_person"></label>
+            <label>Email<input type="email" name="email"></label>
+            <label>Phone<input name="phone"></label>
+            <label>Payment Terms<select name="payment_terms" id="supplierTerm"></select></label>
+            <label>Currency<select name="currency" id="supplierCurrency"></select></label>
+            <button type="submit" class="tb-btn tb-btn-primary" id="supplierSaveBtn">Save Supplier</button>
+            <button type="button" class="tb-btn" id="supplierClearBtn">Cancel</button>
+          </form>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="purchase-orders" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Purchase Order List</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="poCreateToggleBtn">Create PO</button>
+              <button type="button" class="tb-btn" id="poLineToggleBtn">Add PO Line</button>
+            </div>
+          </div>
+          <form class="tb-form-grid inline" data-list-filter="purchase-orders">
+            <label>Status<select data-filter-field="status"></select></label>
+            <label>From<input type="date" data-filter-field="date_from"></label>
+            <label>To<input type="date" data-filter-field="date_to"></label>
+            <label>Job<select data-filter-field="job"></select></label>
+            <label>Supplier<select data-filter-field="supplier"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="poTable"></table>
+        </article>
+
+        <article class="tb-panel" id="poCreatePanel" hidden>
+          <h3 id="poCreateTitle">Create Purchase Order</h3>
+          <form id="poForm" class="tb-form-grid two-col">
+            <input type="hidden" id="poEditId">
+            <label>Supplier<select name="supplier" id="poSupplier" required></select></label>
+            <label>Status
+              <select name="status">
+                <option value="draft">Draft</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="sent">Sent</option>
+                <option value="partial">Partially Received</option>
+                <option value="received">Fully Received</option>
+              </select>
+            </label>
+            <label>Currency<select name="currency" id="poCurrency"></select></label>
+            <label>Job<select name="job" id="poJob"></select></label>
+            <label>Expected Delivery<input type="date" name="expected_delivery_date"></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary" id="poSaveBtn">Create PO</button>
+            <button type="button" class="tb-btn" id="poCreateCloseBtn">Close</button>
+          </form>
+        </article>
+
+        <article class="tb-panel" id="poLinePanel" hidden>
+          <h3>Maintain PO Lines</h3>
+          <form id="poLineForm" class="tb-form-grid two-col">
+            <input type="hidden" id="polEditLineId">
+            <label>PO<select name="purchase_order" id="polPo" required></select></label>
+            <label>Line Type
+              <select name="line_type" id="polType">
+                <option value="stock">Stock</option>
+                <option value="service">Service</option>
+              </select>
+            </label>
+            <label id="polStockWrap">Stock Item<select name="stock_item" id="polStock"></select></label>
+            <label>Description<input name="description" id="polDescription"></label>
+            <label>Quantity<input type="number" step="0.01" name="quantity" value="1.00"></label>
+            <label>Unit Price<input type="number" step="0.01" name="unit_price" value="0.00"></label>
+            <label>Unit<select name="unit_of_measure" id="polUnit"></select></label>
+            <button type="submit" class="tb-btn tb-btn-primary" id="poLineSaveBtn">Add PO Line</button>
+            <button type="button" class="tb-btn" id="poLineClearBtn">Clear</button>
+            <button type="button" class="tb-btn" id="poLineCloseBtn">Close</button>
+          </form>
+          <table class="tb-table" id="poLinesTable"></table>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="receiving" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Goods Receiving List</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="grCreateToggleBtn">Create Good Receipt</button>
+            </div>
+          </div>
+          <form class="tb-form-grid inline" data-list-filter="receiving">
+            <label>Status<select data-filter-field="status"></select></label>
+            <label>From<input type="date" data-filter-field="date_from"></label>
+            <label>To<input type="date" data-filter-field="date_to"></label>
+            <label>Job<select data-filter-field="job"></select></label>
+            <label>Supplier<select data-filter-field="supplier"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="grTable"></table>
+        </article>
+
+        <article class="tb-panel" id="grCreatePanel" hidden>
+          <h3>Create Good Receipt</h3>
+          <form id="grForm" class="tb-form-grid two-col">
+            <label>Purchase Order<select name="purchase_order" id="grPo"></select></label>
+            <label><input type="checkbox" id="grReceiveAll"> Receive all outstanding lines</label>
+            <label><input type="checkbox" id="grMarkPoComplete"> Mark PO complete if no outstanding remains</label>
+            <label>Notes<input name="notes"></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Create Good Receipt</button>
+            <button type="button" class="tb-btn" id="grCreateCloseBtn">Close</button>
+          </form>
+          <table class="tb-table" id="grOutstandingLinesTable"></table>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="stock" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Stock Item List</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="stockAddBtn">Add Stock Item</button>
+            </div>
+          </div>
+          <form class="tb-form-grid inline" data-list-filter="stock">
+            <label>SKU<select data-filter-field="sku"></select></label>
+            <label>Status<select data-filter-field="status"></select></label>
+            <button type="button" class="tb-btn" data-filter-reset>Reset</button>
+          </form>
+          <table class="tb-table" id="stockTable"></table>
+        </article>
+        <article class="tb-panel" id="stockEditorPanel" hidden>
+          <h3 id="stockEditorTitle">Create / Maintain Stock Item</h3>
+          <form id="stockForm" class="tb-form-grid two-col">
+            <input type="hidden" id="stockEditId">
+            <label>SKU<input name="sku" required></label>
+            <label>Item Description (Short)<input name="name" required></label>
+            <label>Additional Description<input name="description"></label>
+            <label>Stock UOM<select name="unit_of_measure" id="stockUnit"></select></label>
+            <label><input type="checkbox" id="stockCreateUom"> Create new UOM for this stock item</label>
+            <label id="stockInlineUomCodeWrap" hidden>New UOM Code<input id="stockInlineUomCode"></label>
+            <label id="stockInlineUomNameWrap" hidden>New UOM Name<input id="stockInlineUomName"></label>
+            <label id="stockInlineUomBaseWrap" hidden>Base UOM<select id="stockInlineUomBase"></select></label>
+            <label id="stockInlineUomFactorWrap" hidden>Conversion Factor<input id="stockInlineUomFactor" type="number" step="0.01" value="1.00"></label>
+            <label>Quantity<input type="number" step="0.01" name="quantity_on_hand" value="0.00"></label>
+            <label>Reorder Level<input type="number" step="0.01" name="reorder_level" value="5.00"></label>
+            <label>Cost Per Unit<input type="number" step="0.01" name="cost_per_unit" value="0.00"></label>
+            <button type="submit" class="tb-btn tb-btn-primary" id="stockSaveBtn">Save Stock Item</button>
+            <button type="button" class="tb-btn" id="stockClearBtn">Cancel</button>
+          </form>
+          <p class="tb-subtle">Use Edit from the table to maintain existing stock codes and their UOM.</p>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="finance" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Finance Management</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary is-active" id="finBankToggleBtn">Bank Management</button>
+              <button type="button" class="tb-btn" id="finSuppInvToggleBtn">Supplier Invoices</button>
+              <button type="button" class="tb-btn" id="finCustInvToggleBtn">Customer Invoices</button>
+              <button type="button" class="tb-btn" id="finPayToggleBtn">Operational Payments</button>
+            </div>
+          </div>
+        </article>
+        <article class="tb-panel" id="finBankPanel">
+          <h3>Create Bank Account</h3>
+          <form id="bankForm" class="tb-form-grid two-col">
+            <label>Name<input name="name" required></label>
+            <label>Bank Name<input name="bank_name"></label>
+            <label>Account Number<input name="account_number"></label>
+            <label>Opening Balance<input type="number" step="0.01" name="balance" value="0.00"></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save Bank Account</button>
+          </form>
+          <h4>Bank Accounts</h4>
+          <table class="tb-table" id="bankTable"></table>
+        </article>
+
+        <article class="tb-panel" id="finSuppInvPanel" hidden>
+          <h3>Create Supplier Invoice</h3>
+          <form id="supplierInvoiceForm" class="tb-form-grid two-col">
+            <label>Supplier<select name="supplier" id="siSupplier" required></select></label>
+            <label>Job<select name="job" id="siJob"></select></label>
+            <label>Goods Receipts (multi-select)<select name="good_receivings" id="siReceiving" multiple size="4"></select></label>
+            <label>Invoice Number<input name="invoice_number"></label>
+            <label>Total Amount<input type="number" step="0.01" name="total_amount" value="0.00"></label>
+            <label>Status
+              <select name="status">
+                <option value="draft">Draft</option>
+                <option value="unpaid">Unpaid</option>
+              </select>
+            </label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save Supplier Invoice</button>
+          </form>
+          <h4>Supplier Invoices</h4>
+          <table class="tb-table" id="supplierInvoiceTable"></table>
+        </article>
+
+        <article class="tb-panel" id="finCustInvPanel" hidden>
+          <h3>Create Customer Invoice (Ad-hoc)</h3>
+          <form id="customerInvoiceForm" class="tb-form-grid two-col">
+            <label>Customer<select name="customer" id="ciCustomer" required></select></label>
+            <label>Job (optional)<select name="job" id="ciJob"></select></label>
+            <label>Invoice Currency<select name="currency" id="ciCurrency"></select></label>
+            <label>Tax Rate %<input type="number" step="0.01" name="tax_rate" value="0.00"></label>
+            <label>Discount<input type="number" step="0.01" name="discount_amount" value="0.00"></label>
+            <label>Description<input name="description" required></label>
+            <label>Quantity<input type="number" step="0.01" name="quantity" value="1.00"></label>
+            <label>Unit Price<input type="number" step="0.01" name="unit_price" value="0.00"></label>
+            <label>Unit<input name="unit" value="EA"></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Create Customer Invoice</button>
+          </form>
+        </article>
+
+        <article class="tb-panel" id="finPayPanel" hidden>
+          <h3>Create Operational Payment</h3>
+          <form id="paymentForm" class="tb-form-grid two-col">
+            <label>Payment Type
+              <select name="payment_type" id="payType">
+                <option value="supplier">Supplier</option>
+                <option value="customer">Customer Receipt</option>
+              </select>
+            </label>
+            <label id="payCustomerWrap" hidden>Customer<select name="customer" id="payCustomer"></select></label>
+            <label id="paySupplierInvoiceWrap">Supplier Invoice<select name="supplier_invoice" id="paySupplierInvoice"></select></label>
+            <label id="payCustomerInvoiceWrap" hidden>Customer Invoice<select id="payCustomerInvoice"></select></label>
+            <label>Bank Account<select name="bank_account" id="payBank"></select></label>
+            <label>Amount<input type="number" step="0.01" name="amount" value="0.00" required></label>
+            <label>Reference<input name="payment_reference"></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Create Payment</button>
+          </form>
+          <p class="tb-subtle">After creation, use Verify in table to apply bank and invoice settlement logic.</p>
+          <h4>Payments</h4>
+          <table class="tb-table" id="paymentsTable"></table>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="roadmap" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Upcoming Features</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn" id="roadmapRefreshBtn">Refresh</button>
+            </div>
+          </div>
+          <table class="tb-table" id="roadmapTable"></table>
+        </article>
+        <article class="tb-panel" id="roadmapAdminPanel" hidden>
+          <h3>Create Roadmap Item (Platform Admin)</h3>
+          <form id="roadmapForm" class="tb-form-grid two-col">
+            <label>Title<input name="title" required></label>
+            <label>Status
+              <select name="status">
+                <option value="proposed">Proposed</option>
+                <option value="planned">Planned</option>
+                <option value="in_progress">In Progress</option>
+                <option value="released">Released</option>
+                <option value="backlog">Backlog</option>
+              </select>
+            </label>
+            <label>Target Year<input type="number" name="target_year" min="2024"></label>
+            <label>Target Quarter
+              <select name="target_quarter">
+                <option value="">Unscheduled</option>
+                <option value="Q1">Q1</option>
+                <option value="Q2">Q2</option>
+                <option value="Q3">Q3</option>
+                <option value="Q4">Q4</option>
+              </select>
+            </label>
+            <label>Details<textarea name="details"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Create Roadmap Item</button>
+          </form>
+        </article>
+        <article class="tb-panel">
+          <h3>Enhancement Requests</h3>
+          <form id="enhancementForm" class="tb-form-grid two-col">
+            <label>Title<input name="title" required></label>
+            <label>Details<textarea name="details" required></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Submit Enhancement Request</button>
+          </form>
+          <table class="tb-table" id="enhancementTable"></table>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="support" hidden>
+        <article class="tb-panel">
+          <h3>Create Support Ticket</h3>
+          <form id="supportTicketForm" class="tb-form-grid two-col">
+            <label>Subject<input name="subject" required></label>
+            <label>Priority
+              <select name="priority">
+                <option value="low">Low</option>
+                <option value="normal">Normal</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </label>
+            <label>Description<textarea name="description" required></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Submit Ticket</button>
+          </form>
+        </article>
+        <article class="tb-panel">
+          <h3>Support Tickets</h3>
+          <table class="tb-table" id="supportTicketsTable"></table>
+        </article>
+        <article class="tb-panel" id="supportTicketDetailPanel" hidden>
+          <h3>Ticket Conversation</h3>
+          <div id="supportTicketSummary" class="tb-hint-box">Select a ticket to view conversation.</div>
+          <table class="tb-table" id="supportTicketMessagesTable"></table>
+          <form id="supportMessageForm" class="tb-form-grid two-col">
+            <input type="hidden" id="supportMessageTicketId">
+            <label>Message<textarea name="message" required></textarea></label>
+            <label><input type="checkbox" name="is_internal"> Internal note (not emailed)</label>
+            <button type="submit" class="tb-btn tb-btn-primary">Add Message</button>
+          </form>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="ops" hidden>
+        <article class="tb-panel">
+          <h3>Master Data Query</h3>
+          <p class="tb-subtle">Select an entity, then query a specific record to see full visibility in one place.</p>
+          <form id="opsForm" class="tb-form-grid inline">
+            <label>Entity
+              <select id="opsEntity">
+                <option value="customers">Customers</option>
+                <option value="suppliers">Suppliers</option>
+                <option value="stock-items">Stock Items</option>
+                <option value="jobs">Jobs</option>
+                <option value="quotes">Quotes</option>
+                <option value="purchase-orders">Purchase Orders</option>
+                <option value="good-receivings">Goods Receivings</option>
+                <option value="invoices">Invoices</option>
+                <option value="payments">Payments</option>
+                <option value="bank-accounts">Bank Accounts</option>
+              </select>
+            </label>
+            <label id="opsEntityRecordWrap" hidden>Entity Record
+              <select id="opsEntityRecord"></select>
+            </label>
+            <button type="button" class="tb-btn" id="opsBackBtn">Back</button>
+          </form>
+        </article>
+        <article class="tb-panel" id="opsCustomerDetail" hidden>
+          <h3>Customer Detail</h3>
+          <div id="customerVisibilitySummary" class="tb-hint-box">Select a customer to view jobs, requests, quotes, and invoices.</div>
+          <div class="tb-grid-two">
+            <div>
+              <h4>Work Requests</h4>
+              <table class="tb-table" id="customerWorkRequestsTable"></table>
+            </div>
+            <div>
+              <h4>Jobs</h4>
+              <table class="tb-table" id="customerJobsTable"></table>
+            </div>
+          </div>
+          <div class="tb-grid-two">
+            <div>
+              <h4>Quotes</h4>
+              <table class="tb-table" id="customerQuotesTable"></table>
+            </div>
+            <div>
+              <h4>Invoices</h4>
+              <table class="tb-table" id="customerInvoicesTable"></table>
+            </div>
+          </div>
+        </article>
+        <article class="tb-panel" id="opsSupplierDetail" hidden>
+          <h3>Supplier Detail</h3>
+          <div id="supplierVisibilitySummary" class="tb-hint-box">Select a supplier to view purchase orders, receivings, invoices, and payments.</div>
+          <div class="tb-grid-two">
+            <div>
+              <h4>Purchase Orders</h4>
+              <table class="tb-table" id="supplierPurchaseOrdersTable"></table>
+            </div>
+            <div>
+              <h4>Goods Receivings</h4>
+              <table class="tb-table" id="supplierReceivingsTable"></table>
+            </div>
+          </div>
+          <div class="tb-grid-two">
+            <div>
+              <h4>Supplier Invoices</h4>
+              <table class="tb-table" id="supplierInvoicesDetailTable"></table>
+            </div>
+            <div>
+              <h4>Payments</h4>
+              <table class="tb-table" id="supplierPaymentsTable"></table>
+            </div>
+          </div>
+        </article>
+        <article class="tb-panel" id="opsStockDetail" hidden>
+          <h3>Stock Detail</h3>
+          <div id="stockVisibilitySummary" class="tb-hint-box">Select a stock item to view movements, open POs, quote usage, and invoice references.</div>
+          <div class="tb-grid-two">
+            <div>
+              <h4>Movements</h4>
+              <table class="tb-table" id="stockMovementsTable"></table>
+            </div>
+            <div>
+              <h4>Movement Totals</h4>
+              <table class="tb-table" id="stockMovementSummaryTable"></table>
+            </div>
+          </div>
+          <div class="tb-grid-two">
+            <div>
+              <h4>Open Purchase Order Lines</h4>
+              <table class="tb-table" id="stockOpenPoLinesTable"></table>
+            </div>
+            <div>
+              <h4>Quote Lines / Invoice References</h4>
+              <table class="tb-table" id="stockQuoteLinesTable"></table>
+              <table class="tb-table" id="stockInvoiceRefsTable"></table>
+            </div>
+          </div>
+        </article>
+        <article class="tb-panel" id="opsEntityListPanel">
+          <h3>Entity List</h3>
+          <table class="tb-table" id="opsTable"></table>
+        </article>
+      </section>
+
+      <section class="tb-screen" data-screen="platform-admin" hidden>
+        <article class="tb-panel">
+          <div class="tb-panel-head">
+            <h3>Company Maintenance</h3>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn" id="platformBillingRunBtn">Run Subscription Billing</button>
+              <button type="button" class="tb-btn tb-btn-primary" id="platformRefreshBtn">Refresh</button>
+            </div>
+          </div>
+          <table class="tb-table" id="platformCompaniesTable"></table>
+        </article>
+        <article class="tb-panel" id="platformCompanyEditorPanel" hidden>
+          <div class="tb-panel-head">
+            <h3 id="platformCompanyEditorTitle">Company Record</h3>
+            <button type="button" class="tb-btn" id="platformCompanyEditorCloseBtn">Close</button>
+          </div>
+          <div id="platformCompanyEditorSummary" class="tb-hint-box">Select a company record to maintain.</div>
+          <form id="platformCompanyForm" class="tb-form-grid two-col">
+            <input type="hidden" id="platformCompanyEditId">
+            <label>Company Name<input name="name" required></label>
+            <label>Country<input name="country"></label>
+            <label>Subscription Status
+              <select name="subscription_status" id="platformCompanySubscriptionStatus">
+                <option value="active">Active</option>
+                <option value="past_due">Past Due</option>
+                <option value="locked">Locked</option>
+                <option value="canceled">Canceled</option>
+              </select>
+            </label>
+            <label><input type="checkbox" name="is_locked" id="platformCompanyIsLocked"> Locked</label>
+            <label>Lock Reason<input name="lock_reason"></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save Company</button>
+            <button type="button" class="tb-btn" id="platformCompanySetActiveBtn">Set Active</button>
+            <button type="button" class="tb-btn" id="platformCompanySetHoldBtn">Set On Hold</button>
+            <button type="button" class="tb-btn" id="platformCompanyGraceBtn">Extend Grace 1 Week</button>
+          </form>
+        </article>
+
+        <article class="tb-panel">
+          <h3>Pending Company Registrations</h3>
+          <table class="tb-table" id="platformCompanyRequestsTable"></table>
+        </article>
+        <article class="tb-panel" id="platformOnboardingEditorPanel" hidden>
+          <div class="tb-panel-head">
+            <h3 id="platformOnboardingEditorTitle">Pending Company Registration Record</h3>
+            <button type="button" class="tb-btn" id="platformOnboardingEditorCloseBtn">Close</button>
+          </div>
+          <div id="platformOnboardingEditorSummary" class="tb-hint-box">Select a pending onboarding request to review and process.</div>
+          <form id="platformOnboardingForm" class="tb-form-grid two-col">
+            <input type="hidden" id="platformOnboardingEditId">
+            <label>Company Name<input name="company_name" required></label>
+            <label>Country<input name="country"></label>
+            <label>Request Notes<textarea name="notes"></textarea></label>
+            <label>Plan
+              <select name="plan_code">
+                <option value="starter">Starter</option>
+                <option value="growth">Growth</option>
+                <option value="pro">Pro</option>
+              </select>
+            </label>
+            <label>Monthly Fee<input type="number" step="0.01" min="0.00" name="monthly_fee"></label>
+            <label>Billing Contact Email<input type="email" name="billing_contact_email"></label>
+            <label><input type="checkbox" id="platformOnboardingAutoInvoicing"> Auto Invoicing</label>
+            <label><input type="checkbox" id="platformOnboardingAutoPayment"> Auto Payment</label>
+            <label>Payment Method Brand<input name="payment_method_brand"></label>
+            <label>Payment Method Last4<input name="payment_method_last4" maxlength="4"></label>
+            <label>Reseller Partner ID<input type="number" min="1" name="reseller_partner_id"></label>
+            <label>Decision Notes<textarea name="decision_notes"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save Request</button>
+            <button type="button" class="tb-btn" id="platformOnboardingApproveBtn">Approve Request</button>
+            <button type="button" class="tb-btn" id="platformOnboardingRejectBtn">Reject Request</button>
+          </form>
+        </article>
+
+        <article class="tb-panel">
+          <h3>User Maintenance</h3>
+          <table class="tb-table" id="platformUsersTable"></table>
+        </article>
+        <article class="tb-panel" id="platformUserEditorPanel" hidden>
+          <div class="tb-panel-head">
+            <h3 id="platformUserEditorTitle">User Record</h3>
+            <button type="button" class="tb-btn" id="platformUserEditorCloseBtn">Close</button>
+          </div>
+          <div id="platformUserEditorSummary" class="tb-hint-box">Select a user record to maintain.</div>
+          <form id="platformUserForm" class="tb-form-grid two-col">
+            <input type="hidden" id="platformUserEditId">
+            <label>Email<input id="platformUserEmail" readonly></label>
+            <label>Full Name<input name="full_name"></label>
+            <label>Role
+              <select name="role">
+                <option value="owner">Owner</option>
+                <option value="admin">Admin</option>
+                <option value="staff">Staff</option>
+                <option value="readonly">Read-only</option>
+              </select>
+            </label>
+            <label><input type="checkbox" id="platformUserIsStaff"> Staff/Admin Portal Access</label>
+            <label><input type="checkbox" id="platformUserIsActive"> Active User</label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save User</button>
+            <button type="button" class="tb-btn" id="platformUserToggleActiveBtn">Activate / Deactivate</button>
+          </form>
+          <div class="tb-panel-head">
+            <h4>User Company Access</h4>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="platformUserSaveAccessBtn">Save Company Access</button>
+            </div>
+          </div>
+          <p class="tb-subtle">Select active companies for this user and choose exactly one default company.</p>
+          <table class="tb-table" id="platformUserCompanyAccessTable"></table>
+        </article>
+
+        <article class="tb-panel">
+          <h3>Pending User Access Requests</h3>
+          <table class="tb-table" id="platformAccessRequestsTable"></table>
+        </article>
+        <article class="tb-panel" id="platformAccessEditorPanel" hidden>
+          <div class="tb-panel-head">
+            <h3 id="platformAccessEditorTitle">Pending Access Request Record</h3>
+            <button type="button" class="tb-btn" id="platformAccessEditorCloseBtn">Close</button>
+          </div>
+          <div id="platformAccessEditorSummary" class="tb-hint-box">Select an access request to review and process.</div>
+          <form id="platformAccessRequestForm" class="tb-form-grid two-col">
+            <input type="hidden" id="platformAccessEditId">
+            <label>User<input id="platformAccessUser" readonly></label>
+            <label>Company<input id="platformAccessCompany" readonly></label>
+            <label>Requested At<input id="platformAccessCreatedAt" readonly></label>
+            <label>Role
+              <select name="role">
+                <option value="">Use User Default</option>
+                <option value="owner">Owner</option>
+                <option value="admin">Admin</option>
+                <option value="staff">Staff</option>
+                <option value="readonly">Read-only</option>
+              </select>
+            </label>
+            <label><input type="checkbox" id="platformAccessIsDefault"> Set As User Default Company</label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save Access Request</button>
+            <button type="button" class="tb-btn" id="platformAccessApproveBtn">Approve Request</button>
+            <button type="button" class="tb-btn" id="platformAccessRejectBtn">Reject Request</button>
+          </form>
+        </article>
+
+        <article class="tb-panel">
+          <h3>Reseller Partners</h3>
+          <table class="tb-table" id="platformResellersTable"></table>
+        </article>
+        <article class="tb-panel" id="platformResellerEditorPanel" hidden>
+          <div class="tb-panel-head">
+            <h3 id="platformResellerEditorTitle">Reseller Partner Record</h3>
+            <button type="button" class="tb-btn" id="platformResellerEditorCloseBtn">Close</button>
+          </div>
+          <div id="platformResellerEditorSummary" class="tb-hint-box">Select a reseller partner record to maintain.</div>
+          <form id="platformResellerForm" class="tb-form-grid two-col">
+            <input type="hidden" id="platformResellerEditId">
+            <label>Partner Name<input name="partner_name" required></label>
+            <label>Support Email<input type="email" name="support_email" required></label>
+            <label>Linked User<input id="platformResellerUserEmail" readonly></label>
+            <label>Status<input id="platformResellerStatus" readonly></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <label>Decision Notes<textarea name="decision_notes"></textarea></label>
+            <button type="submit" class="tb-btn tb-btn-primary">Save Reseller</button>
+            <button type="button" class="tb-btn" id="platformResellerApproveBtn">Approve Request</button>
+            <button type="button" class="tb-btn" id="platformResellerRejectBtn">Reject Request</button>
+          </form>
+          <div class="tb-panel-head">
+            <h4>Reseller Company Links</h4>
+            <div class="tb-inline-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="platformResellerSaveLinksBtn">Save Company Links</button>
+            </div>
+          </div>
+          <p class="tb-subtle">Select linked companies for this reseller and choose default company context for the reseller user.</p>
+          <table class="tb-table" id="platformResellerCompanyLinksTable"></table>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <section id="helpModal" class="tb-modal" hidden>
+    <div class="tb-modal-card">
+      <div class="tb-panel-head">
+        <h3 id="helpModalTitle">Help</h3>
+        <button type="button" class="tb-btn" id="helpModalCloseBtn">Close</button>
+      </div>
+      <div id="helpModalBody" class="tb-subtle"></div>
+    </div>
+  </section>
+
+  <script src="{% static 'core/ui/app.js' %}?v=20260214f"></script>
+</body>
+</html>

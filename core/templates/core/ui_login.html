@@ -1,0 +1,151 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TradeBox Access</title>
+  <link rel="stylesheet" href="{% static 'core/ui/app.css' %}?v=20260214d">
+</head>
+<body class="tb-login-body">
+  <main class="tb-login-wrap fade-in">
+    <section class="tb-login-card">
+      <p class="tb-kicker">TRADEBOX</p>
+      {% if login_mode == "register-user" %}
+      <h1>Register New User</h1>
+      <p class="tb-subtle">Request access to one or more companies. Access is activated after owner/admin approval.</p>
+      <form id="registerUserForm" class="tb-form-grid">
+        {% csrf_token %}
+        <label>Full Name
+          <input type="text" name="full_name" required>
+        </label>
+        <label>Email
+          <input type="email" name="email" required>
+        </label>
+        <label>Password
+          <input type="password" name="password" required minlength="8">
+        </label>
+        <label>Request Company Access (hold Ctrl/Cmd for multiple)
+          <select id="registerCompanyIds" name="company_ids" multiple size="5" required></select>
+        </label>
+        <label>Default Company
+          <select id="registerDefaultCompanyId" name="default_company_id" required></select>
+        </label>
+        <button type="submit" class="tb-btn tb-btn-primary">Submit User Registration</button>
+      </form>
+      <div class="tb-inline-actions">
+        <a class="tb-btn" href="{% url 'tradebox-ui-login' %}">Back to Login</a>
+      </div>
+      {% elif login_mode == "register-company" %}
+      <h1>Register New Company</h1>
+      <p class="tb-subtle">Create a new company onboarding request. A superuser must approve before activation.</p>
+      <form id="registerCompanyForm" class="tb-form-grid">
+        {% csrf_token %}
+        <label>Company Name
+          <input type="text" name="company_name" required>
+        </label>
+        <label>Country
+          <input type="text" name="country">
+        </label>
+        <label>Owner Full Name
+          <input type="text" name="owner_full_name" required>
+        </label>
+        <label>Owner Email
+          <input type="email" name="owner_email" required>
+        </label>
+        <label>Owner Password
+          <input type="password" name="password" required minlength="8">
+        </label>
+        <label>Subscription Plan
+          <select name="plan_code">
+            <option value="starter">Starter</option>
+            <option value="growth">Growth</option>
+            <option value="enterprise">Enterprise</option>
+          </select>
+        </label>
+        <label>Monthly Fee (optional override)
+          <input type="number" step="0.01" min="0" name="monthly_fee" placeholder="Uses plan default if blank">
+        </label>
+        <label>Billing Contact Email
+          <input type="email" name="billing_contact_email" placeholder="Defaults to owner email">
+        </label>
+        <label>Reseller Partner ID (optional)
+          <input type="number" name="reseller_partner_id" min="1" placeholder="Approved reseller partner id">
+        </label>
+        <label><input type="checkbox" name="auto_invoicing_enabled"> Enable automatic subscription invoicing entries</label>
+        <label><input type="checkbox" name="auto_payment_enabled"> Enable automatic subscription payment attempts</label>
+        <label>Payment Method Token (for auto payment)
+          <input type="text" name="payment_method_token" placeholder="e.g. tok_live_xxx / tok_fail_xxx for testing">
+        </label>
+        <label>Card Brand (optional)
+          <input type="text" name="payment_method_brand" placeholder="Visa / Mastercard">
+        </label>
+        <label>Card Last 4 (optional)
+          <input type="text" name="payment_method_last4" maxlength="4" placeholder="1234">
+        </label>
+        <label>Notes
+          <textarea name="notes" placeholder="Business profile, expected usage, etc."></textarea>
+        </label>
+        <button type="submit" class="tb-btn tb-btn-primary">Submit Company Registration</button>
+      </form>
+      <div class="tb-inline-actions">
+        <a class="tb-btn" href="{% url 'tradebox-ui-login' %}">Back to Login</a>
+      </div>
+      {% elif login_mode == "register-reseller" %}
+      <h1>Register Reseller Partner</h1>
+      <p class="tb-subtle">Register as a reseller partner. A superuser must approve before activation.</p>
+      <form id="registerResellerForm" class="tb-form-grid">
+        {% csrf_token %}
+        <label>Reseller Partner Name
+          <input type="text" name="partner_name" required>
+        </label>
+        <label>Support Email
+          <input type="email" name="support_email" required>
+        </label>
+        <label>Primary Contact Full Name
+          <input type="text" name="owner_full_name" required>
+        </label>
+        <label>Primary Contact Email
+          <input type="email" name="owner_email" required>
+        </label>
+        <label>Password
+          <input type="password" name="password" required minlength="8">
+        </label>
+        <label>Notes
+          <textarea name="notes" placeholder="Coverage area, client profile, support model, etc."></textarea>
+        </label>
+        <button type="submit" class="tb-btn tb-btn-primary">Submit Reseller Registration</button>
+      </form>
+      <div class="tb-inline-actions">
+        <a class="tb-btn" href="{% url 'tradebox-ui-login' %}">Back to Login</a>
+      </div>
+      {% else %}
+      <h1>Field Workflow Console</h1>
+      <p class="tb-subtle">Log in to run quoting, jobs, procurement, and finance from one flow.</p>
+      <form id="loginForm" class="tb-form-grid">
+        {% csrf_token %}
+        <label>Email
+          <input type="email" id="email" required autocomplete="username" placeholder="owner.electrical@tradebox.demo">
+        </label>
+        <label>Password
+          <input type="password" id="password" required autocomplete="current-password" placeholder="Passw0rd!">
+        </label>
+        <button type="submit" class="tb-btn tb-btn-primary">Sign In</button>
+      </form>
+      <div class="tb-inline-actions">
+        <a class="tb-btn" href="{% url 'tradebox-ui-register-user' %}">Register New User</a>
+        <a class="tb-btn" href="{% url 'tradebox-ui-register-company' %}">Register New Company</a>
+        <a class="tb-btn" href="{% url 'tradebox-ui-register-reseller' %}">Register Reseller Partner</a>
+      </div>
+      {% endif %}
+
+      <p id="loginError" class="tb-error" hidden></p>
+      <div class="tb-hint-box">
+        <p><strong>Demo:</strong> <code>owner.electrical@tradebox.demo</code> / <code>Passw0rd!</code></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="{% static 'core/ui/app.js' %}?v=20260214f"></script>
+</body>
+</html>
